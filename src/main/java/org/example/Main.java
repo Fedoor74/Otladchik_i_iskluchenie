@@ -1,65 +1,93 @@
 package org.example;
 
-import java.io.*;
-import java.util.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 
 public class Main {
 
     public static void main(String[] args) {
-        try {
-            BufferedReader f = new BufferedReader(new FileReader("src/main/resources/28140.txt"));
+        String fileName = "28140.txt"; // для доступа к файлу в resources
+        int s = 0;
+        List<Integer> data = new ArrayList<>();
 
-            String[] firstLine = f.readLine().split(" ");
-            int s = Integer.parseInt(firstLine[0]);
-            int n = Integer.parseInt(firstLine[1]);
+        // Чтобы прочитать файл из ресурсов
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(Objects.requireNonNull(Main.class.getClassLoader().getResourceAsStream(fileName))))) {
 
-            int[] a = new int[4000];
-            for (int i = 0; i < n; i++) {
-                a[i] = Integer.parseInt(f.readLine());
+            // первая строка это лимит s
+            String firstLine = reader.readLine();
+            if (firstLine != null && !firstLine.isEmpty()) {
+                String[] parts = firstLine.trim().split("\\s+");
+                s = Integer.parseInt(parts[0]);
+            } else {
+                throw new FileReadException("пустой файл");
             }
-            f.close();
 
-            int[] result = solve(s, n, a);
-            System.out.println(result[0] + " " + result[1]);
-
-        } catch (Exception e) {
-            System.out.println("Ошибка: " + e.getMessage());
-        }
-    }
-
-    public static int[] solve(int s, int n, int[] a) {
-        int[] arr = Arrays.copyOf(a, n);
-        sortArray(arr, n);
-
-        int sum = 0;
-        int maxi = 1;
-        for (int i = 0; i < n; i++) {
-            if (sum + arr[i] <= s) {
-                sum = sum + arr[i];
-                maxi = i + 1;
-            }
-        }
-
-        int t = arr[maxi - 1];
-        for (int i = maxi; i < n; i++) {
-            if ((sum - t) + arr[i] <= s) {
-                sum = sum - t + arr[i];
-                t = arr[i];
-            }
-        }
-
-        return new int[]{maxi, t};
-    }
-
-    public static void sortArray(int[] arr, int n) {
-        for (int i = 0; i < n; i++) {
-            for (int j = i + 1; j < n; j++) {
-                if (arr[i] > arr[j]) {
-                    int t = arr[i];
-                    arr[i] = arr[j];
-                    arr[j] = t;
+            // остальные строки это числа
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmed = line.trim();
+                if (!trimmed.isEmpty()) {
+                    // берем только первое число если их несколько
+                    String[] parts = trimmed.split("\\s+");
+                    if (!parts[0].isEmpty()) {
+                        data.add(Integer.parseInt(parts[0]));
+                    }
                 }
             }
+        } catch (IOException e) {
+            Debugger.log("Ошибка чтения: " + e.getMessage());
+            return;
+        } catch (NullPointerException e) {
+            Debugger.log("Файл не найден: " + e.getMessage());
+            return;
+        } catch (FileReadException e) {
+            Debugger.log("Ошибка данных: " + e.getMessage());
+            return;
         }
+
+        // сортируем по возрастанию
+        Collections.sort(data);
+
+        int summa = 0;
+        int count = 0;
+
+        // первый проход набираем сколько влезет
+        Debugger.log("Набираем сумму");
+        for (int i = 0; i < data.size(); i++) {
+            if (summa + data.get(i) > s) {
+                break;
+            }
+            summa += data.get(i);
+            count++;
+        }
+
+        System.out.println(count); // выводим количество
+
+        int zapas = s - summa; // сколько осталось места
+        int itog = 0;
+
+        // второй проход ищем замену последнему элементу на самый большой возможный
+        Debugger.log("Ищем замену");
+        if (count > 0) {
+            int lastAddedValue = data.get(count - 1); // последний который взяли
+
+            for (int i = 0; i < data.size(); i++) {
+                // если разница между новым и старым меньше запаса то меняем
+                if (data.get(i) - lastAddedValue <= zapas) {
+                    itog = data.get(i);
+                }
+            }
+            System.out.println(itog); // выводим максимальный элемент
+        } else {
+            System.out.println(0);
+        }
+
+        Debugger.log("Конец");
     }
 }
